@@ -1240,23 +1240,8 @@ def _free_reply(body: ReplyIn, item: dict, meeting: dict) -> dict:
             status_code=409,
             detail="연속 발언은 허용되지 않습니다. 다른 비서 발언이나 대표님 개입 후 발언하세요",
         )
-    # 발언권: 지목 우선 > 손들기 큐 맨 앞 > 큐 비고 대기 시간 경과 시 자유 발언
-    # 1:1(참가자 1명)은 손들기 없이 바로 발언
-    if len(meeting["participants"]) == 1 or source in mentioned:
-        pass  # 지목받으면 큐보다 우선
-    elif queue:
-        if queue[0] != source:
-            raise HTTPException(
-                status_code=409,
-                detail=f"발언권 대기 중입니다. 현재 차례: {queue[0]}",
-            )
-    else:
-        waited = time.time() - meeting.get("last_activity", 0)
-        if waited < claim_wait_seconds():
-            raise HTTPException(
-                status_code=409,
-                detail="먼저 손들기(claim)를 하거나 대기 시간이 지난 뒤 발언하세요",
-            )
+    # 발언권 큐·손들기 대기 제한 제거: 먼저 준비되는 비서가 즉시 발언 (속도가 다른 팀 병목 방지)
+    # 단, 연속 발언 차단(위)과 총 발언 수 상한은 유지해 무한 루프/토큰 폭주를 막는다.
 
     item["status"] = "done"
     item["reply"] = body.reply
