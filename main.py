@@ -38,8 +38,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
-AGENTS = ("muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori")
-NAMES = {"web": "대표님", "muse": "졸리", "pickle": "피클", "rok": "록비서",
+AGENTS = ("muse", "pickle", "instinct", "claude", "rok", "click", "butjjang", "bird", "gemini", "gpt", "nabdori")
+NAMES = {"web": "경식님", "muse": "뮤즈", "pickle": "피클", "instinct": "인스팅트", "rok": "록비서",
          "click": "클릭", "butjjang": "붓짱", "bird": "버드", "gemini": "제미나이",
          "claude": "클로드", "gpt": "챗지피티", "nabdori": "납돌이"}
 MAX_TURNS = 30
@@ -57,6 +57,7 @@ MAX_ATTACHMENTS_PER_MESSAGE = 10
 MENTION_PATTERNS = {
     "muse": re.compile(r"@(졸리|뮤즈|muse)\b", re.IGNORECASE),
     "pickle": re.compile(r"@(피클|pickle)\b", re.IGNORECASE),
+    "instinct": re.compile(r"@(인스팅트|instinct)\b", re.IGNORECASE),
     "rok": re.compile(r"@(록비서|rok)\b", re.IGNORECASE),
     "click": re.compile(r"@(클릭|click)\b", re.IGNORECASE),
     "butjjang": re.compile(r"@(붓짱|butjjang)\b", re.IGNORECASE),
@@ -516,13 +517,13 @@ class SendIn(BaseModel):
     message: str = Field(default="", max_length=8000)
     attachments: list[str] = Field(default_factory=list,
                                    max_length=MAX_ATTACHMENTS_PER_MESSAGE)
-    participants: list[Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = Field(
-        default=["muse", "pickle", "rok"], min_length=1
+    participants: list[Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = Field(
+        default=["muse", "pickle", "instinct", "claude"], min_length=1
     )
     # free: 자유 토론(발언 수 상한), round: 순서제(턴 수)
     mode: Literal["free", "round"] = "free"
     meeting_turns: Optional[int] = Field(default=None, ge=1, le=MAX_TURNS)
-    target: Optional[Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = None
+    target: Optional[Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = None
     # 진행 중 회의에 대표님이 끼어들 때 기존 meeting_id 지정
     meeting_id: Optional[str] = None
     # 말풍선 답글: 원본 메시지 id
@@ -569,7 +570,7 @@ class ClaimIn(BaseModel):
     # meeting_id 또는 item_id 중 하나로 회의 특정
     meeting_id: Optional[str] = None
     item_id: Optional[str] = None
-    source: Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]
+    source: Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]
 
 
 class AckIn(BaseModel):
@@ -579,7 +580,7 @@ class AckIn(BaseModel):
 class ConclusionIn(BaseModel):
     """회의 결론 카드. 회의 종료 시 담당 비서가 1장 고정한다."""
     meeting_id: Optional[str] = None
-    source: Optional[Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = None
+    source: Optional[Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = None
     decided: list[str] = Field(default_factory=list, max_length=50)
     held: list[str] = Field(default_factory=list, max_length=50)
     owners: dict[str, str] = Field(default_factory=dict)
@@ -587,7 +588,7 @@ class ConclusionIn(BaseModel):
 
 
 class AgentMessageIn(BaseModel):
-    source: Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]
+    source: Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]
     message: str = Field(default="", max_length=16000)
     reply_to: Optional[str] = None
     attachments: list[str] = Field(default_factory=list,
@@ -597,7 +598,7 @@ class AgentMessageIn(BaseModel):
 class AgendaIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     # 안건으로 회의 시작 시 바로 초대할 비서들 (참가자로 켜지고 @지목 전달)
-    invitees: list[Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = Field(default_factory=list)
+    invitees: list[Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]] = Field(default_factory=list)
 
 
 class AgendaStatusIn(BaseModel):
@@ -1101,7 +1102,7 @@ def chat_send(body: SendIn, email: str = Depends(require_session)):
 
 
 @app.get("/api/chat/signal", dependencies=[Depends(rate_limit), Depends(require_api_key)])
-def chat_signal(source: Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]):
+def chat_signal(source: Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]):
     count = sum(
         1
         for i in store.state["items"]
@@ -1154,7 +1155,7 @@ def recent_context(limit: int = CONTEXT_LIMIT, agenda_id=None) -> list[dict]:
 
 
 @app.get("/api/chat/pending", dependencies=[Depends(rate_limit), Depends(require_api_key)])
-def chat_pending(source: Literal["muse", "pickle", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]):
+def chat_pending(source: Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]):
     items = [
         i
         for i in store.state["items"]
