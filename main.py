@@ -1111,6 +1111,16 @@ def chat_signal(source: Literal["muse", "pickle", "instinct", "rok", "click", "b
     return {"has_pending": count > 0, "count": count}
 
 
+@app.get("/api/chat/ping", dependencies=[Depends(rate_limit)])
+def chat_ping(source: Literal["muse", "pickle", "instinct", "rok", "click", "butjjang", "bird", "gemini", "claude", "gpt", "nabdori"]):
+    """키 없이 pending 여부(bool)만 돌려주는 대기 토큰 0 체크용 엔드포인트."""
+    has_pending = any(
+        i["source"] == source and i["status"] == "pending"
+        for i in store.state["items"]
+    )
+    return {"has_pending": has_pending}
+
+
 CONTEXT_LIMIT = 20
 
 
